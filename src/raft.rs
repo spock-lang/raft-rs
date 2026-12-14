@@ -977,7 +977,7 @@ impl<T: Storage> Raft<T> {
             return;
         }
         let msgs = self.r.pending_read_index_messages.take();
-        if self.prs().is_singleton() || self.read_only.option != ReadOnlyOption::Safe {
+        if (self.prs().is_singleton() && self.prs().conf().voters.contains(self.id)) || self.read_only.option != ReadOnlyOption::Safe {
             // No quorum round is needed, every request is answered directly.
             for m in msgs {
                 self.handle_read_index(m);
@@ -1002,7 +1002,7 @@ impl<T: Storage> Raft<T> {
 
     /// Serves a `MsgReadIndex` on a leader that has committed in its term.
     fn handle_read_index(&mut self, m: Message) {
-        if self.prs().is_singleton() {
+        if self.prs().is_singleton() && self.prs().conf().voters.contains(self.id) {
             let read_index = self.raft_log.committed;
             if let Some(m) = self.handle_ready_read_index(m, read_index) {
                 self.r.send(m, &mut self.msgs);
