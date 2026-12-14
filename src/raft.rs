@@ -1628,6 +1628,11 @@ impl<T: Storage> Raft<T> {
             return;
         }
 
+        if !self.promotable {
+            warn!(self.logger, "ignoring MsgHup because not promotable");
+            return;
+        }
+
         // Scan all unapplied committed entries to find a config change.
         // Paginate the scan, to avoid a potentially unlimited memory spike.
         //
