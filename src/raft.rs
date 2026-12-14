@@ -955,10 +955,9 @@ impl<T: Storage> Raft<T> {
         let mci = self.mut_prs().maximal_committed_index().0;
         if self.r.raft_log.maybe_commit(mci, self.r.term) {
             let (self_id, committed) = (self.id, self.raft_log.committed);
-            self.mut_prs()
-                .get_mut(self_id)
-                .unwrap()
-                .update_committed(committed);
+            if let Some(pr) = self.mut_prs().get_mut(self_id) {
+                pr.update_committed(committed);
+            }
             // The commit index has progressed in the current term, so it is
             // now safe to answer the read index requests postponed so far.
             self.release_pending_read_index_messages();
@@ -1157,9 +1156,10 @@ impl<T: Storage> Raft<T> {
                 );
             }
             let self_id = self.id;
-            let pr = self.mut_prs().get_mut(self_id).unwrap();
-            if pr.maybe_update(index) && self.maybe_commit() && self.should_bcast_commit() {
-                self.bcast_append();
+            if let Some(pr) = self.mut_prs().get_mut(self_id) {
+                if pr.maybe_update(index) && self.maybe_commit() && self.should_bcast_commit() {
+                    self.bcast_append();
+                }
             }
         }
     }
