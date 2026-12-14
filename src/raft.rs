@@ -642,7 +642,9 @@ impl<T: Storage> RaftCore<T> {
             || m.get_msg_type() == MessageType::MsgRequestVoteResponse
             || m.get_msg_type() == MessageType::MsgRequestPreVoteResponse
         {
-            if m.term == 0 {
+            if m.term == 0
+                && !(m.get_msg_type() == MessageType::MsgRequestPreVoteResponse && m.reject)
+            {
                 // All {pre-,}campaign messages need to have the term set when
                 // sending.
                 // - MsgVote: m.Term is the term the node is campaigning for,
@@ -1428,7 +1430,7 @@ impl<T: Storage> Raft<T> {
     /// message from a peer.
     pub fn step(&mut self, m: Message) -> Result<()> {
         // Handle the message term, which may result in our stepping down to a follower.
-        if m.term == 0 {
+        if m.term == 0 && m.get_msg_type() != MessageType::MsgRequestPreVoteResponse {
             // local message
         } else if m.term > self.term {
             if m.get_msg_type() == MessageType::MsgRequestVote
